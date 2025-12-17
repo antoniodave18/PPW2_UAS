@@ -15,10 +15,19 @@
                             <input type="search" name="search" value="{{ $search }}" placeholder="Cari judul atau perusahaan" class="">
                             <button type="submit"> Cari </button>
                         </form>
-                        <a href="{{ route('jobs.create') }}"
-                            class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold shadow transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2">
-                            Tambah Lowongan
-                        </a>
+                        @csrf
+                    @auth
+                        @if (Auth::user()->role === 'admin')
+                            <div class="flex justify-end mb-6">
+                                <div class="bg-white dark:bg-gray-800 shadow-lg rounded-lg p-4">
+                                    <a href="{{ route('admin.jobs') }}" 
+                                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md">
+                                        Tambah Lowongan
+                                    </a>
+                                </div>
+                            </div>
+                        @endif
+                    @endauth
                     </div>
 
                     <div class="overflow-x-auto">

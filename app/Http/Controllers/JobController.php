@@ -13,7 +13,14 @@ class JobController extends Controller
     {
         $search = $request->input('search');
 
-        $jobs = Job::paginate();
+        $jobs = Job::when($search, function($query, $search) {
+            return $query->where(function($q) use ($search) {
+                $q->where('title', 'like', '%' . $search . '%')
+                  ->orWhere('company', 'like', '%' . $search . '%');
+            });
+        })
+        ->orderBy('created_at', 'desc')
+        ->paginate(10);
 
         return view('jobs.index', compact('jobs', 'search'));
     }
@@ -23,14 +30,53 @@ class JobController extends Controller
         return view('jobs.create');
     }
 
-    public function edit()
+    public function edit($id)
     {
-        return view('jobs.edit');
+        $job = Job::findOrFail($id);
+        return view('jobs.edit', compact('job'));
     }
 
-    public function show()
+    public function show($id)
     {
-        return view('jobs.show');
+        $job = Job::findOrFail($id);
+        return view('jobs.show', compact('job'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'title' => 'required',
+            'description' => 'required',
+            'location' => 'required',
+            'company' => 'required',
+            'logo' => 'image|mimes:jpg,png,jpeg|max:2048'
+        ]);
+
+        $job = Job::findOrFail($id);
+        
+        $logoPath = $job->logo;
+        if ($request->hasFile('logo')) {
+            $logoPath = $request->file('logo')->store('logos', 'public');
+        }
+
+        $job->update([
+            'title' => $request->title,
+            'description' => $request->description,
+            'location' => $request->location,
+            'company' => $request->company,
+            'salary' => $request->salary,
+            'logo' => $logoPath
+        ]);
+
+        return redirect()->route('jobs.index')->with('success', 'Lowongan berhasil diperbarui');
+    }
+
+    public function destroy($id)
+    {
+        $job = Job::findOrFail($id);
+        $job->delete();
+
+        return redirect()->route('jobs.index')->with('success', 'Lowongan berhasil dihapus');
     }
 
     public function adminIndex()
@@ -48,10 +94,13 @@ class JobController extends Controller
             'logo' => 'image|mimes:jpg,png,jpeg|max:2048'
         ]);
 
+
         $logoPath = null;
         if ($request->hasFile('logo')) {
             $logoPath = $request->file('logo')->store('logos', 'public');
         }
+
+        JobVacancy::create($validated);
 
         Job::create([
             'title' => $request->title,
